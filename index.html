@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brawl Stars Trivia Challenge</title>
+    <meta name="description"
+        content="Test your Brawl Stars knowledge with advanced trivia questions covering brawlers, abilities, game modes, lore, and strategy!">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div id="particles-container"></div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen active">
+        <div class="logo-container">
+            <h1 class="game-title">
+                <span class="title-brawl">BRAWL</span>
+                <span class="title-stars">STARS</span>
+                <span class="title-trivia">TRIVIA CHALLENGE</span>
+            </h1>
+            <div class="star-burst"></div>
+        </div>
+        <p class="tagline">Think you know <strong>everything</strong> about Brawl Stars? Prove it! 🏆</p>
+        <button class="btn btn-primary btn-glow" id="start-btn">
+            <span class="btn-text">LET'S BRAWL!</span>
+            <span class="btn-icon">⚡</span>
+        </button>
+    </div>
+
+    <!-- CATEGORY SELECT SCREEN -->
+    <div id="category-screen" class="screen">
+        <h2 class="screen-title">Choose Your Arena</h2>
+        <p class="screen-subtitle">Pick a category or try the Master Quiz!</p>
+        <div class="category-grid" id="category-grid">
+            <!-- Categories rendered by JS -->
+        </div>
+        <button class="btn btn-secondary" id="back-to-start">← Back</button>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-header">
+            <div class="quiz-info">
+                <span class="question-counter" id="question-counter">1 / 10</span>
+                <span class="category-badge" id="category-badge">All</span>
+            </div>
+            <div class="score-display">
+                <span class="score-label">Score</span>
+                <span class="score-value" id="score-value">0</span>
+            </div>
+            <div class="streak-display" id="streak-display">
+                <span class="streak-fire">🔥</span>
+                <span class="streak-count" id="streak-count">0</span>
+            </div>
+        </div>
+
+        <div class="timer-bar-container">
+            <div class="timer-bar" id="timer-bar"></div>
+        </div>
+        <div class="timer-text" id="timer-text">30</div>
+
+        <div class="question-card" id="question-card">
+            <div class="difficulty-badge" id="difficulty-badge">Hard</div>
+            <p class="question-text" id="question-text"></p>
+        </div>
+
+        <div class="options-grid" id="options-grid">
+            <!-- Options rendered by JS -->
+        </div>
+
+        <div class="explanation-popup" id="explanation-popup">
+            <div class="explanation-content" id="explanation-content">
+                <div class="explanation-header" id="explanation-header"></div>
+                <p class="explanation-text" id="explanation-text"></p>
+                <button class="btn btn-small" id="next-btn">Next →</button>
+            </div>
+        </div>
+
+        <div class="multiplier-popup" id="multiplier-popup"></div>
+    </div>
+
+    <!-- RESULTS SCREEN -->
+    <div id="results-screen" class="screen">
+        <div class="results-container">
+            <div class="rank-badge" id="rank-badge">
+                <span class="rank-icon" id="rank-icon">🏆</span>
+                <span class="rank-title" id="rank-title">Legendary</span>
+            </div>
+            <h2 class="results-title">Game Over!</h2>
+            <div class="results-stats">
+                <div class="stat-card">
+                    <span class="stat-value" id="final-score">0</span>
+                    <span class="stat-label">Total Score</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="correct-count">0</span>
+                    <span class="stat-label">Correct</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="best-streak">0</span>
+                    <span class="stat-label">Best Streak</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="accuracy">0%</span>
+                    <span class="stat-label">Accuracy</span>
+                </div>
+            </div>
+            <div class="high-score-result" id="high-score-result"></div>
+            <div class="results-actions">
+                <button class="btn btn-primary btn-glow" id="play-again-btn">Play Again ⚡</button>
+                <button class="btn btn-accent" id="view-lb-btn">🏅 View Leaderboard</button>
+                <button class="btn btn-secondary" id="change-category-btn">Change Category</button>
+            </div>
+        </div>
+        <div id="confetti-container"></div>
+    </div>
+
+    <!-- LEADERBOARD SCREEN -->
+    <div id="leaderboard-screen" class="screen">
+        <div class="leaderboard-container">
+            <h2 class="lb-title" id="lb-title">🏅 Leaderboard</h2>
+            <div class="lb-table-wrap">
+                <table class="lb-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Player</th>
+                            <th>Score</th>
+                            <th>Accuracy</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lb-tbody">
+                        <!-- Leaderboard entries rendered by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-secondary" id="lb-back-btn">← Back to Categories</button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK (CDN) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    <script>
+        // Initialize Firebase
+        firebase.initializeApp({
+            apiKey: "AIzaSyDAWmzDG1dU0qx-LGvBJjfNGPdllZIKmwM",
+            authDomain: "brawl-stars-trivia.firebaseapp.com",
+            projectId: "brawl-stars-trivia",
+            storageBucket: "brawl-stars-trivia.firebasestorage.app",
+            messagingSenderId: "656276801118",
+            appId: "1:656276801118:web:a2c07e010d0aa3574116cf"
+        });
+        const db = firebase.firestore();
+    </script>
+
+    <script src="questions.js"></script>
+    <script src="game.js"></script>
+</body>
+
+</html>
