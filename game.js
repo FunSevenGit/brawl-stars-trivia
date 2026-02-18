@@ -19,6 +19,7 @@ class BrawlStarsTrivia {
         this.timeLeft = this.timePerQuestion;
         this.isAnswered = false;
         this.playerName = localStorage.getItem('brawlTrivia_playerName') || '';
+        this.scoreSaved = false;
 
         // Firestore reference (initialized in index.html)
         this.db = db;
@@ -94,7 +95,7 @@ class BrawlStarsTrivia {
             `;
             card.addEventListener('click', (e) => {
                 if (e.target.classList.contains('lb-peek-btn')) return;
-                this.promptNameAndStart(cat.id);
+                this.startGame(cat.id);
             });
             grid.appendChild(card);
         });
@@ -115,9 +116,15 @@ class BrawlStarsTrivia {
         document.getElementById('start-btn').addEventListener('click', () => this.showScreen('category'));
         document.getElementById('back-to-start').addEventListener('click', () => this.showScreen('start'));
         document.getElementById('next-btn').addEventListener('click', () => this.nextQuestion());
-        document.getElementById('play-again-btn').addEventListener('click', () => this.promptNameAndStart(this.selectedCategory));
+        document.getElementById('play-again-btn').addEventListener('click', () => this.startGame(this.selectedCategory));
         document.getElementById('change-category-btn').addEventListener('click', () => this.showScreen('category'));
         document.getElementById('lb-back-btn').addEventListener('click', () => this.showScreen('category'));
+
+        // Quit button during quiz
+        document.getElementById('quit-btn').addEventListener('click', () => this.quitQuiz());
+
+        // Save to leaderboard (optional, from results screen)
+        document.getElementById('save-lb-btn').addEventListener('click', () => this.saveToLeaderboard());
 
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
@@ -133,6 +140,9 @@ class BrawlStarsTrivia {
                     this.nextQuestion();
                 }
             }
+            if (e.key === 'Escape' && this.currentScreen === 'quiz') {
+                this.quitQuiz();
+            }
         });
     }
 
@@ -146,20 +156,19 @@ class BrawlStarsTrivia {
     }
 
     // =========================================
-    // NAME PROMPT & GAME START
+    // QUIT QUIZ
     // =========================================
-    promptNameAndStart(categoryId) {
-        const cat = CATEGORIES.find(c => c.id === categoryId);
-        if (cat.hasLeaderboard) {
-            const savedName = this.playerName;
-            const name = prompt(`Enter your name for the ${cat.name} leaderboard:`, savedName || 'Player');
-            if (name === null) return; // cancelled
-            this.playerName = name.trim() || 'Player';
-            localStorage.setItem('brawlTrivia_playerName', this.playerName);
+    quitQuiz() {
+        if (confirm('Are you sure you want to quit? Your progress will be lost.')) {
+            this.stopTimer();
+            document.getElementById('explanation-popup').classList.remove('visible');
+            this.showScreen('category');
         }
-        this.startGame(categoryId);
     }
 
+    // =========================================
+    // GAME START (no name prompt — that's optional at the end)
+    // =========================================
     startGame(categoryId) {
         this.selectedCategory = categoryId;
         this.currentQuestionIndex = 0;
@@ -168,6 +177,7 @@ class BrawlStarsTrivia {
         this.streak = 0;
         this.bestStreak = 0;
         this.isAnswered = false;
+        this.scoreSaved = false;
 
         // Get questions for this category
         const pool = [...(QUESTIONS_BY_CATEGORY[categoryId] || [])];
@@ -463,31 +473,61 @@ class BrawlStarsTrivia {
         // Leaderboard handling
         const cat = CATEGORIES.find(c => c.id === this.selectedCategory);
         const hsResult = document.getElementById('high-score-result');
+        const saveLbBtn = document.getElementById('save-lb-btn');
+        const viewLbBtn = document.getElementById('view-lb-btn');
 
         if (cat.hasLeaderboard) {
-            hsResult.innerHTML = `<span style="color: var(--text-muted);">Saving to leaderboard...</span>`;
-            this.addToLeaderboard(this.selectedCategory, this.playerName, this.score, accuracy)
-                .then(() => {
-                    hsResult.innerHTML = `<span class="new-high-score">🏆 SCORE SAVED TO LEADERBOARD! 🏆</span>`;
-                })
-                .catch((err) => {
-                    console.error('Leaderboard save error:', err);
-                    hsResult.innerHTML = `<span style="color: var(--accent-orange);">⚠️ Couldn't save online — score saved locally</span>`;
-                    // Fallback to localStorage
-                    this.addToLocalLeaderboard(this.selectedCategory, this.playerName, this.score, accuracy);
-                });
-
-            // Show leaderboard button
-            document.getElementById('view-lb-btn').style.display = 'inline-flex';
-            document.getElementById('view-lb-btn').onclick = () => this.showLeaderboard(this.selectedCategory);
+            hsResult.innerHTML = '';
+            // Show save button (optional)
+            saveLbBtn.style.display = 'inline-flex';
+            saveLbBtn.disabled = false;
+            saveLbBtn.textContent = '🏅 Save to Leaderboard';
+            viewLbBtn.style.display = 'inline-flex';
+            viewLbBtn.onclick = () => this.showLeaderboard(this.selectedCategory);
         } else {
             hsResult.innerHTML = `<span style="color: var(--text-muted);">Practice mode — no leaderboard</span>`;
-            document.getElementById('view-lb-btn').style.display = 'none';
+            saveLbBtn.style.display = 'none';
+            viewLbBtn.style.display = 'none';
         }
 
         // Big confetti celebration
         if (accuracy >= 60) {
             this.spawnBigConfetti();
+        }
+    }
+
+    // =========================================
+    // SAVE TO LEADERBOARD (optional, triggered by button)
+    // =========================================
+    async saveToLeaderboard() {
+        if (this.scoreSaved) return;
+
+        const savedName = this.playerName;
+        const name = prompt('Enter your name for the leaderboard:', savedName || 'Player');
+        if (name === null) return; // cancelled
+
+        this.playerName = name.trim() || 'Player';
+        localStorage.setItem('brawlTrivia_playerName', this.playerName);
+
+        const accuracy = Math.round((this.correctCount / this.questions.length) * 100);
+        const saveLbBtn = document.getElementById('save-lb-btn');
+        const hsResult = document.getElementById('high-score-result');
+
+        saveLbBtn.disabled = true;
+        saveLbBtn.textContent = '⏳ Saving...';
+
+        try {
+            await this.addToLeaderboard(this.selectedCategory, this.playerName, this.score, accuracy);
+            this.scoreSaved = true;
+            saveLbBtn.textContent = '✅ Saved!';
+            hsResult.innerHTML = `<span class="new-high-score">🏆 SCORE SAVED TO LEADERBOARD! 🏆</span>`;
+        } catch (err) {
+            console.error('Leaderboard save error:', err);
+            // Fallback to localStorage
+            this.addToLocalLeaderboard(this.selectedCategory, this.playerName, this.score, accuracy);
+            this.scoreSaved = true;
+            saveLbBtn.textContent = '✅ Saved locally';
+            hsResult.innerHTML = `<span style="color: var(--accent-orange);">⚠️ Saved locally (offline)</span>`;
         }
     }
 
